@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { activeCats, readCatImage } from "./cat-repository.mjs";
-import { renderCat, renderCats, renderParents } from "./page-rendering.mjs";
+import { renderAbout, renderCat, renderCats, renderParents } from "./page-rendering.mjs";
 
 const siteRoot = dirname(fileURLToPath(import.meta.url));
 
@@ -30,6 +30,8 @@ export function createSiteServer(repositoryPath = join(siteRoot, "repository")) 
         send(200, "text/css; charset=utf-8", await readFile(join(siteRoot, "site.css")));
       } else if (pathname === "/parents" || pathname === "/parents/") {
         send(200, "text/html; charset=utf-8", renderParents(await activeCats(repositoryPath)));
+      } else if (pathname === "/about" || pathname === "/about/") {
+        send(200, "text/html; charset=utf-8", renderAbout());
       } else if (pathname === "/assets/hero-cat.jpg") {
         send(200, "image/jpeg", await readFile(join(siteRoot, "assets", "hero-cat.jpg")));
       } else if (/^\/fonts\/(?:dm-sans|playfair-display|playfair-display-italic)\.ttf$/.test(pathname)) {

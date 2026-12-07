@@ -61,7 +61,7 @@ and the repository must not be a public static directory.
 - `server.mjs`: HTTP routing, response headers, error handling, and startup.
 - `cat-repository.mjs`: dynamic repository discovery, metadata validation,
   active-cat filtering, and protected image-file access.
-- `page-rendering.mjs`: listing and detail-page HTML, shared layout, and escaping.
+- `page-rendering.mjs`: About, listing, and detail-page HTML, shared layout, and escaping.
 - `build.mjs`: static page generation and copying only published images to `dist`.
 - `.github/workflows/pages.yml`: tests, static build, and GitHub Pages deployment.
 
@@ -100,6 +100,10 @@ The metadata format is:
 
 `name` and `description` must be nonempty strings. `role` must be either
 `kitten` or `parent`. `isActive` must be a boolean.
+`colorCode` is optional text, `dateOfBirth` is an optional `YYYY-MM-DD` date,
+and `price` is an optional non-negative number or display string (use a string
+to include currency). Cat profiles always show these fields; missing values
+appear as "Not provided".
 `images` lists local filenames (no subdirectories), and `activeImage` must be
 one of them. Supported formats: SVG, PNG, JPEG, WebP, AVIF, and GIF.
 Metadata fields of active cats other than `role`, `images`, and `activeImage` are
@@ -120,9 +124,10 @@ there is no hardcoded cat catalog or startup cache. Add or remove a cat folder
 at runtime and the next request reflects the change without restarting.
 Prepare a complete new folder outside the repository, then move it in to avoid
 requests seeing partially written records.
-The home page links to **Available Kittens** (`/cats/`) and **Meet our Cats
-(parents)** (`/parents/`). The kittens page and parent-cats page list their
-respective active cats, using each cat's selected `activeImage`; `role`
+The home page links to **Available Kittens** (`/cats/`), **Meet our Cats
+(parents)** (`/parents/`), and the **About** page (`/about/`). Each cat profile
+links to About to contact Svetlana. The kittens page and parent-cats page list
+their respective active cats, using each cat's selected `activeImage`; `role`
 determines which list contains a record. All existing example records are
 kittens, so the parent list shows a placeholder until parent profiles are
 added. Change `isActive` to remove a cat from the published site. There is no
@@ -131,12 +136,13 @@ Milo, Luna, and Poppy are active examples; Oliver is an inactive example.
 
 Click a cat card to open its own `/cats/<id>` address, such as
 `/cats/261119-milo`. Direct links and page reloads work at the same address.
-The detail page shows the cat's name, description, role, every image listed in
-`images` (the active image first), and remaining metadata other than `role`,
-`images`, and `activeImage`. Arrays and objects are shown as formatted JSON,
-and metadata is escaped as text rather than HTML.
+The detail page shows the cat's name, description, role, color code, date of
+birth, price, every image listed in `images` (the active image first), and
+remaining metadata other than profile fields, `images`, and `activeImage`.
+Arrays and objects are shown as formatted JSON, and metadata is escaped as text
+rather than HTML.
 
-The server exposes only the home page, stylesheet, active cat listing,
+The server exposes only the home page, About page, stylesheet, active cat lists,
 active cat detail pages, and the listed images of active cats. Raw repository
 files, inactive cat detail pages and images, unlisted images, and other project
 files return 404. Image links are intentionally public while listed for an

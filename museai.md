@@ -49,6 +49,10 @@ Example `cat.json`:
 - `role` is required and must be either `kitten` or `parent`. Kittens appear
   under Available Kittens on `/cats`; parents appear on the `/parents` page,
   linked from the home page as Meet our Cats (parents).
+- `colorCode` is optional text. `dateOfBirth` is an optional date in
+  `YYYY-MM-DD` format. `price` is an optional non-negative number or display
+  string; use a string when including currency. The profile always shows these
+  fields and labels missing values "Not provided". Never invent these values.
 - `isActive` is a required boolean (`true` or `false`, not a quoted string).
   It controls whether the cat is published. Only active cats appear in the list;
   inactive cats' details and images are also unavailable on the site.
@@ -68,14 +72,15 @@ Example `cat.json`:
 - Additional metadata fields are allowed. Preserve existing fields unless the
   requested update changes or removes them. They are displayed publicly on
   active cats' details pages, including fields named `internalNotes`. The
-  `role` field is shown as a profile fact rather than repeated in metadata.
+  `role`, `colorCode`, `dateOfBirth`, and `price` are shown as profile facts
+  rather than repeated in metadata.
   Do not store confidential information in these records.
 
 ### Create
 
-1. Gather the cat's name, description, role (`kitten` or `parent`), photos,
-   main-photo selection, and intended publication status. Do not invent missing
-   information.
+1. Gather the cat's name, description, role (`kitten` or `parent`), color code,
+   date of birth, price, photos, main-photo selection, and intended publication
+   status. Do not invent missing information.
 2. Choose a unique creation-date-based ID and verify that no existing record
    uses it.
 3. Prepare the complete folder outside `repository`, including all photos and

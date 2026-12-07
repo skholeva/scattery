@@ -13,6 +13,24 @@ const imageTypes = new Map([
 const catIdPattern = /^\d{6}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const imageNamePattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 
+function optionalText(value) {
+  return value === undefined || value === null ||
+    (typeof value === "string" && value.trim().length > 0);
+}
+
+function optionalDate(value) {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+function optionalPrice(value) {
+  return value === undefined || value === null ||
+    (typeof value === "string" && value.trim().length > 0) ||
+    (typeof value === "number" && Number.isFinite(value) && value >= 0);
+}
+
 async function privateFile(root, ...parts) {
   const resolvedRoot = await realpath(root);
   const resolvedFile = await realpath(join(root, ...parts));
@@ -39,6 +57,9 @@ export async function activeCats(repositoryPath) {
       typeof metadata.name !== "string" || !metadata.name.trim() ||
       typeof metadata.description !== "string" || !metadata.description.trim() ||
       !["kitten", "parent"].includes(metadata.role) ||
+      !optionalText(metadata.colorCode) ||
+      !optionalDate(metadata.dateOfBirth) ||
+      !optionalPrice(metadata.price) ||
       typeof metadata.isActive !== "boolean" ||
       !Array.isArray(metadata.images) || metadata.images.length === 0 ||
       !metadata.images.every((image) =>

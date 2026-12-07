@@ -164,9 +164,29 @@ test("the home page links to separate kitten and parent lists", async (t) => {
   assert.ok(html.includes("Back to parent cats</a>"));
 });
 
+test("the about page provides contact details and cat profiles link to it", async (t) => {
+  const { get, update } = await fixture(t);
+  for (const path of ["/about", "/about/"]) {
+    const response = await get(path);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes("questions about our kittens, their colors, or adoption"));
+    assert.ok(html.includes('<a href="tel:+14255312072">425 531-2072</a>'));
+    assert.ok(html.includes('<a href="mailto:skholeva@gmail.com">skholeva@gmail.com</a>'));
+  }
+  const kitten = await get("/cats/261119-milo");
+  assert.ok((await kitten.text()).includes('href="/about/#contact">Contact me about Milo'));
+  await update("261119-milo", { role: "parent" });
+  const parent = await get("/cats/261119-milo");
+  assert.ok((await parent.text()).includes('href="/about/#contact">Contact me about Milo'));
+});
+
 test("detail pages render images as a gallery and omit image metadata fields", async (t) => {
   const { get, update } = await fixture(t);
   await update("261119-milo", {
+    colorCode: "NY 11",
+    dateOfBirth: "2024-02-29",
+    price: "USD 1,250",
     ageMonths: 0,
     vaccinated: false,
     traits: ["gentle", "curious"],
@@ -180,12 +200,19 @@ test("detail pages render images as a gallery and omit image metadata fields", a
     assert.ok(html.includes("<h1>Milo</h1>"));
     assert.ok(html.includes("A curious ginger boy who loves chasing ribbons"));
     assert.ok(html.includes('href="/cats">Back to Available Kittens</a>'));
+    assert.ok(html.includes("<dt>Color code</dt><dd>NY 11</dd>"));
+    assert.ok(html.includes('<dt>Date of birth</dt><dd><time datetime="2024-02-29">February 29, 2024</time></dd>'));
+    assert.ok(html.includes("<dt>Price</dt><dd>USD 1,250</dd>"));
+    assert.ok(html.includes('href="/about/#contact">Contact me about Milo'));
     for (const key of ["id", "isActive", "internalNotes",
       "ageMonths", "vaccinated", "traits", "health", "adoptionFee"]) {
       assert.ok(html.includes(`<dt>${key}</dt>`), key);
     }
     assert.ok(!html.includes("<dt>images</dt>"));
     assert.ok(!html.includes("<dt>activeImage</dt>"));
+    assert.ok(!html.includes("<dt>colorCode</dt>"));
+    assert.ok(!html.includes("<dt>dateOfBirth</dt>"));
+    assert.ok(!html.includes("<dt>price</dt>"));
     assert.ok(!html.includes("<pre>portrait.jpg</pre>"));
     for (const value of ["261119-milo", "Dummy record. Replace with real details before publishing.",
       "<pre>0</pre>", "<pre>false</pre>", "<pre>null</pre>", "&quot;gentle&quot;", "&quot;checked&quot;: true"]) {
@@ -202,6 +229,16 @@ test("detail pages render images as a gallery and omit image metadata fields", a
       assert.equal(image.headers.get("Content-Type"), "image/jpeg");
       assert.equal(new DataView(await image.arrayBuffer()).getUint16(0), 0xffd8);
     }
+  }
+});
+
+test("missing profile fields are shown without inventing values", async (t) => {
+  const { get } = await fixture(t);
+  const response = await get("/cats/261119-milo");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  for (const label of ["Color code", "Date of birth", "Price"]) {
+    assert.ok(html.includes(`<dt>${label}</dt><dd>Not provided</dd>`), label);
   }
 });
 
@@ -284,6 +321,9 @@ test("invalid metadata fails explicitly instead of exposing files or dropping ca
   for (const changes of [
     { isActive: "false" },
     { role: "breeder" },
+    { colorCode: 42 },
+    { dateOfBirth: "2025-02-30" },
+    { price: -1 },
     { isActive: true, activeImage: "../cat.json", images: ["../cat.json"] },
     { activeImage: "missing.svg", images: ["portrait.jpg"] },
   ]) {
@@ -292,7 +332,7 @@ test("invalid metadata fails explicitly instead of exposing files or dropping ca
     assert.equal(response.status, 500);
     assert.equal(await response.text(), "We couldn't load this page. Please try again later.");
   }
-  assert.equal(errors.mock.callCount(), 4);
+  assert.equal(errors.mock.callCount(), 7);
 });
 
 test("unreadable repository data and missing images return logged errors", async (t) => {

@@ -1,6 +1,19 @@
 const escapeHtml = (value) => value.replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[character]);
+const profileValue = (value) => value === undefined || value === null || value === ""
+  ? "Not provided"
+  : escapeHtml(String(value));
+
+function dateOfBirthValue(value) {
+  if (value === undefined || value === null || value === "") return "Not provided";
+  const date = new Date(`${value}T00:00:00.000Z`);
+  const formatted = new Intl.DateTimeFormat("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(date);
+  return `<time datetime="${escapeHtml(value)}">${formatted}</time>`;
+}
 
 function renderCatCards(cats, basePath = "") {
   return cats.map((cat) => `
@@ -73,6 +86,30 @@ export function renderParents(cats, basePath = "") {
   });
 }
 
+export function renderAbout(basePath = "") {
+  return renderPage({
+    basePath,
+    title: "About",
+    description: "Contact SvetlanaLand Cattery with questions about kittens, colors, and adoption.",
+    currentPage: "about",
+    content: `<main class="container listing about-page" id="main">
+      <div class="collection-heading">
+        <a class="back-link" href="${basePath}/">Back to our home</a>
+        <p class="eyebrow">SvetlanaLand Cattery</p>
+        <h1>About our<br><em>cattery.</em></h1>
+        <p>Please write or call me with questions about our kittens, their colors, or adoption. I'd be happy to help you find the right kitten for your home.</p>
+      </div>
+      <section class="about-contact" id="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title">Get in touch</h2>
+        <dl class="detail-facts contact-facts">
+          <div><dt>Phone</dt><dd><a href="tel:+14255312072">425 531-2072</a></dd></div>
+          <div><dt>Email</dt><dd><a href="mailto:skholeva@gmail.com">skholeva@gmail.com</a></dd></div>
+        </dl>
+      </section>
+    </main>`,
+  });
+}
+
 export function renderCat(cat, basePath = "") {
   const images = cat.images.filter((image) => image !== cat.activeImage);
   const isParent = cat.role === "parent";
@@ -90,7 +127,9 @@ export function renderCat(cat, basePath = "") {
           <figcaption>Photo ${index + 2}</figcaption>
         </figure>`).join("");
   const metadata = Object.entries(cat)
-    .filter(([key]) => !["name", "description", "role", "images", "activeImage"].includes(key))
+    .filter(([key]) => ![
+      "name", "description", "role", "colorCode", "dateOfBirth", "price", "images", "activeImage",
+    ].includes(key))
     .map(([key, value]) => `
         <div>
           <dt>${escapeHtml(key)}</dt>
@@ -114,10 +153,14 @@ export function renderCat(cat, basePath = "") {
           <h1>${escapeHtml(cat.name)}</h1>
           <dl class="detail-facts">
             ${roleFacts}
+            <div><dt>Color code</dt><dd>${profileValue(cat.colorCode)}</dd></div>
+            <div><dt>Date of birth</dt><dd>${dateOfBirthValue(cat.dateOfBirth)}</dd></div>
+            <div><dt>Price</dt><dd>${profileValue(cat.price)}</dd></div>
             <div><dt>Photos</dt><dd>${cat.images.length}</dd></div>
           </dl>
           <h2>A little about me</h2>
           <p class="profile-description">${escapeHtml(cat.description)}</p>
+          <a class="button" href="${basePath}/about/#contact">Contact me about ${escapeHtml(cat.name)} <span aria-hidden="true">&rarr;</span></a>
           <a class="text-link" href="#metadata-title">More about ${escapeHtml(cat.name)} <span aria-hidden="true">&rarr;</span></a>
         </div>
       </div>
@@ -156,6 +199,7 @@ function renderPage({ basePath, title, description, content, currentPage }) {
         <a href="${basePath}/">Our home</a>
         <a href="${basePath}/cats"${currentPage === "kittens" ? ' aria-current="page"' : ""}>Available Kittens <span aria-hidden="true">&#8599;</span></a>
         <a href="${basePath}/parents"${currentPage === "parents" ? ' aria-current="page"' : ""}>Meet our Cats (parents)</a>
+        <a href="${basePath}/about"${currentPage === "about" ? ' aria-current="page"' : ""}>About</a>
       </nav>
     </header>
     ${content}

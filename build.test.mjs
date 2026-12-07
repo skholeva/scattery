@@ -79,6 +79,7 @@ for (const basePath of ["", "/scattery/"]) {
     const files = await outputFiles(outputDirectory);
     assert.deepEqual(files, [
       ".nojekyll",
+      "about/index.html",
       "assets/hero-cat.jpg",
       `cats/${cat.id}/images/playing.svg`,
       `cats/${cat.id}/images/portrait.svg`,
@@ -111,6 +112,7 @@ for (const basePath of ["", "/scattery/"]) {
       const pageUrl = new URL(`${prefix}/${file}`, "https://example.test");
       for (const [, value] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
         const url = new URL(value, pageUrl);
+        if (url.protocol === "mailto:" || url.protocol === "tel:") continue;
         assert.equal(url.origin, pageUrl.origin);
         assert.ok(url.pathname.startsWith(`${prefix}/`), value);
         const target = join(outputDirectory, ...url.pathname.slice(prefix.length).split("/"));
