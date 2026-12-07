@@ -91,17 +91,20 @@ The metadata format is:
   "id": "261119-milo",
   "name": "Milo",
   "description": "A curious ginger boy.",
+  "role": "kitten",
   "isActive": true,
   "images": ["portrait.svg", "playtime.svg"],
   "activeImage": "portrait.svg"
 }
 ```
 
-`name` and `description` must be nonempty strings. `isActive` must be a boolean.
+`name` and `description` must be nonempty strings. `role` must be either
+`kitten` or `parent`. `isActive` must be a boolean.
 `images` lists local filenames (no subdirectories), and `activeImage` must be
 one of them. Supported formats: SVG, PNG, JPEG, WebP, AVIF, and GIF.
-Metadata fields of active cats other than `images` and `activeImage` are displayed
-publicly on their detail pages, including extra fields such as `internalNotes`.
+Metadata fields of active cats other than `role`, `images`, and `activeImage` are
+displayed publicly on their detail pages, including extra fields such as
+`internalNotes`. The role is presented as a profile fact.
 The `images` entries are rendered as a photo gallery, not a filename list;
 `activeImage` selects the main photo but is not shown as metadata. Do not put confidential
 information in a record intended for publication. The internal ID is used in
@@ -117,16 +120,21 @@ there is no hardcoded cat catalog or startup cache. Add or remove a cat folder
 at runtime and the next request reflects the change without restarting.
 Prepare a complete new folder outside the repository, then move it in to avoid
 requests seeing partially written records.
-The `/cats` page shows only cats with `isActive: true`, using each cat's selected
-`activeImage`. Change the flag to remove a cat from the list. There is no
+The home page links to **Available Kittens** (`/cats/`) and **Meet our Cats
+(parents)** (`/parents/`). The kittens page and parent-cats page list their
+respective active cats, using each cat's selected `activeImage`; `role`
+determines which list contains a record. All existing example records are
+kittens, so the parent list shows a placeholder until parent profiles are
+added. Change `isActive` to remove a cat from the published site. There is no
 separate date-based availability rule.
 Milo, Luna, and Poppy are active examples; Oliver is an inactive example.
 
 Click a cat card to open its own `/cats/<id>` address, such as
 `/cats/261119-milo`. Direct links and page reloads work at the same address.
-The detail page shows its name, description, every image listed in `images`
-(the active image first), and all remaining metadata except `activeImage`. Arrays and objects are
-shown as formatted JSON, and metadata is escaped as text rather than HTML.
+The detail page shows the cat's name, description, role, every image listed in
+`images` (the active image first), and remaining metadata other than `role`,
+`images`, and `activeImage`. Arrays and objects are shown as formatted JSON,
+and metadata is escaped as text rather than HTML.
 
 The server exposes only the home page, stylesheet, active cat listing,
 active cat detail pages, and the listed images of active cats. Raw repository

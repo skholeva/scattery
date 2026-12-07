@@ -2,7 +2,7 @@ import { copyFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { activeCats, readCatImage } from "./cat-repository.mjs";
-import { renderCat, renderCats } from "./page-rendering.mjs";
+import { renderCat, renderCats, renderParents } from "./page-rendering.mjs";
 
 const siteRoot = dirname(fileURLToPath(import.meta.url));
 
@@ -32,6 +32,7 @@ export async function buildSite({
   const cats = await activeCats(repositoryPath);
   await rm(output, { recursive: true, force: true });
   await mkdir(join(output, "cats"), { recursive: true });
+  await mkdir(join(output, "parents"));
   await writeFile(join(output, ".nojekyll"), "");
   await copyFile(join(siteRoot, "index.html"), join(output, "index.html"));
   await copyFile(join(siteRoot, "site.css"), join(output, "site.css"));
@@ -43,6 +44,7 @@ export async function buildSite({
     await copyFile(join(siteRoot, "fonts", file), join(output, "fonts", file));
   }
   await writeFile(join(output, "cats", "index.html"), renderCats(cats, basePath));
+  await writeFile(join(output, "parents", "index.html"), renderParents(cats, basePath));
   for (const cat of cats) {
     const folder = join(output, "cats", cat.id);
     await mkdir(join(folder, "images"), { recursive: true });

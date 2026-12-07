@@ -38,6 +38,7 @@ Example `cat.json`:
   "id": "261119-luna",
   "name": "Luna",
   "description": "A gentle cat who enjoys quiet company.",
+  "role": "kitten",
   "isActive": true,
   "images": ["portrait.jpg", "playing.jpg"],
   "activeImage": "portrait.jpg"
@@ -45,6 +46,9 @@ Example `cat.json`:
 ```
 
 - `name` and `description` are required, nonempty strings.
+- `role` is required and must be either `kitten` or `parent`. Kittens appear
+  under Available Kittens on `/cats`; parents appear on the `/parents` page,
+  linked from the home page as Meet our Cats (parents).
 - `isActive` is a required boolean (`true` or `false`, not a quoted string).
   It controls whether the cat is published. Only active cats appear in the list;
   inactive cats' details and images are also unavailable on the site.
@@ -63,13 +67,15 @@ Example `cat.json`:
   published. The filename array and `activeImage` are not shown as metadata.
 - Additional metadata fields are allowed. Preserve existing fields unless the
   requested update changes or removes them. They are displayed publicly on
-  active cats' details pages, including fields named `internalNotes`.
+  active cats' details pages, including fields named `internalNotes`. The
+  `role` field is shown as a profile fact rather than repeated in metadata.
   Do not store confidential information in these records.
 
 ### Create
 
-1. Gather the cat's name, description, photos, main-photo selection, and intended
-   publication status. Do not invent missing information.
+1. Gather the cat's name, description, role (`kitten` or `parent`), photos,
+   main-photo selection, and intended publication status. Do not invent missing
+   information.
 2. Choose a unique creation-date-based ID and verify that no existing record
    uses it.
 3. Prepare the complete folder outside `repository`, including all photos and

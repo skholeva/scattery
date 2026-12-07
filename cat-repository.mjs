@@ -38,6 +38,7 @@ export async function activeCats(repositoryPath) {
       metadata.id !== entry.name ||
       typeof metadata.name !== "string" || !metadata.name.trim() ||
       typeof metadata.description !== "string" || !metadata.description.trim() ||
+      !["kitten", "parent"].includes(metadata.role) ||
       typeof metadata.isActive !== "boolean" ||
       !Array.isArray(metadata.images) || metadata.images.length === 0 ||
       !metadata.images.every((image) =>

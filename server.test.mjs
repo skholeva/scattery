@@ -91,7 +91,7 @@ test("cats added and removed at runtime update listings, details, and images wit
   const id = `261119-new-${randomUUID()}`;
   const detailPath = `/cats/${id}`;
   const imagePath = `${detailPath}/images/new-photo.svg`;
-  assert.match(await (await get("/cats")).text(), /No cats are available right now/);
+  assert.match(await (await get("/cats")).text(), /No kittens are available right now/);
   assert.equal((await get(detailPath)).status, 404);
   assert.equal((await get(imagePath)).status, 404);
 
@@ -103,6 +103,7 @@ test("cats added and removed at runtime update listings, details, and images wit
     id,
     name: "New arrival",
     description: "Added after the server started.",
+    role: "kitten",
     isActive: true,
     images: ["new-photo.svg"],
     activeImage: "new-photo.svg",
@@ -128,9 +129,39 @@ test("cats added and removed at runtime update listings, details, and images wit
   await rm(folder, { recursive: true });
   const afterRemoval = await get("/cats");
   assert.equal(afterRemoval.status, 200);
-  assert.match(await afterRemoval.text(), /No cats are available right now/);
+  assert.match(await afterRemoval.text(), /No kittens are available right now/);
   assert.equal((await get(detailPath)).status, 404);
   assert.equal((await get(imagePath)).status, 404);
+});
+
+test("the home page links to separate kitten and parent lists", async (t) => {
+  const { get, update } = await fixture(t);
+  let response = await get("/");
+  let html = await response.text();
+  assert.ok(html.includes('href="cats/">Available Kittens'));
+  assert.ok(html.includes('href="parents/">Meet our Cats (parents)'));
+  assert.ok(html.includes('class="button button-secondary" href="parents/">Meet our Cats (parents)'));
+  response = await get("/parents");
+  html = await response.text();
+  assert.ok(html.includes("<h1>Meet our Cats<br><em>(parents)</em></h1>"));
+  assert.ok(html.includes("Parent cat profiles will be added soon."));
+
+  await update("261119-milo", { role: "parent" });
+  response = await get("/parents");
+  html = await response.text();
+  const parentsSection = html.indexOf("<h1>Meet our Cats");
+  assert.ok(parentsSection >= 0);
+  assert.ok(html.indexOf("Milo", parentsSection) > parentsSection);
+  assert.ok(html.includes('<span class="availability">Parent cat</span>'));
+  assert.ok(!(await (await get("/cats")).text()).includes('href="/cats/261119-milo"'));
+
+  response = await get("/cats/261119-milo");
+  html = await response.text();
+  assert.ok(html.includes("<dt>Role</dt><dd>Parent cat</dd>"));
+  assert.ok(html.includes("<dt>Status</dt><dd>Beloved member of our cattery family</dd>"));
+  assert.ok(!html.includes("<dt>Availability</dt>"));
+  assert.ok(!html.includes("<dt>role</dt>"));
+  assert.ok(html.includes("Back to parent cats</a>"));
 });
 
 test("detail pages render images as a gallery and omit image metadata fields", async (t) => {
@@ -148,7 +179,7 @@ test("detail pages render images as a gallery and omit image metadata fields", a
     const html = await response.text();
     assert.ok(html.includes("<h1>Milo</h1>"));
     assert.ok(html.includes("A curious ginger boy who loves chasing ribbons"));
-    assert.ok(html.includes('href="/cats">Back to available cats</a>'));
+    assert.ok(html.includes('href="/cats">Back to Available Kittens</a>'));
     for (const key of ["id", "isActive", "internalNotes",
       "ageMonths", "vaccinated", "traits", "health", "adoptionFee"]) {
       assert.ok(html.includes(`<dt>${key}</dt>`), key);
@@ -181,7 +212,7 @@ test("an empty repository shows an explicit empty state", async (t) => {
   const response = await get("/cats");
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /No cats are available right now/);
+  assert.match(html, /No kittens are available right now/);
   assert.ok(!html.includes("<article"));
 });
 
@@ -252,6 +283,7 @@ test("invalid metadata fails explicitly instead of exposing files or dropping ca
   const errors = t.mock.method(console, "error", () => {});
   for (const changes of [
     { isActive: "false" },
+    { role: "breeder" },
     { isActive: true, activeImage: "../cat.json", images: ["../cat.json"] },
     { activeImage: "missing.svg", images: ["portrait.jpg"] },
   ]) {
@@ -260,7 +292,7 @@ test("invalid metadata fails explicitly instead of exposing files or dropping ca
     assert.equal(response.status, 500);
     assert.equal(await response.text(), "We couldn't load this page. Please try again later.");
   }
-  assert.equal(errors.mock.callCount(), 3);
+  assert.equal(errors.mock.callCount(), 4);
 });
 
 test("unreadable repository data and missing images return logged errors", async (t) => {

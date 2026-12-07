@@ -2,6 +2,7 @@
   "id": "261119-oliver",
   "name": "Oliver",
   "description": "A sweet tabby who has already found his new home.",
+  "role": "kitten",
   "isActive": false,
   "images": ["portrait.svg"],
   "activeImage": "portrait.svg",

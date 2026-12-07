@@ -2,6 +2,7 @@
   "id": "261119-poppy",
   "name": "Poppy",
   "description": "A playful cream-colored kitten who brings a little adventure to every afternoon.",
+  "role": "kitten",
   "isActive": true,
   "images": ["portrait.jpg"],
   "activeImage": "portrait.jpg"

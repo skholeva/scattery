@@ -2,14 +2,14 @@ const escapeHtml = (value) => value.replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[character]);
 
-export function renderCats(cats, basePath = "") {
-  const cards = cats.map((cat) => `
+function renderCatCards(cats, basePath = "") {
+  return cats.map((cat) => `
         <article class="cat-card">
           <a class="cat-card-link" href="${basePath}/cats/${cat.id}" aria-label="View ${escapeHtml(cat.name)}">
             <div class="cat-image">
               <img src="${basePath}/cats/${cat.id}/images/${encodeURIComponent(cat.activeImage)}"
                 alt="${escapeHtml(cat.name)}" width="480" height="360" loading="lazy">
-              <span class="availability">Looking for a home</span>
+              <span class="availability">${cat.role === "parent" ? "Parent cat" : "Looking for a home"}</span>
             </div>
             <div class="cat-info">
               <div class="cat-title"><h2>${escapeHtml(cat.name)}</h2></div>
@@ -18,10 +18,15 @@ export function renderCats(cats, basePath = "") {
             <span class="view-profile">Meet ${escapeHtml(cat.name)} <span aria-hidden="true">&rarr;</span></span>
           </a>
         </article>`).join("");
+}
+
+export function renderCats(cats, basePath = "") {
+  const kittens = cats.filter((cat) => cat.role === "kitten");
   return renderPage({
     basePath,
-    title: "Available cats",
-    description: "Meet the cats currently available at SvetlanaLand Cattery.",
+    title: "Available Kittens",
+    description: "Meet the kittens currently available at SvetlanaLand Cattery.",
+    currentPage: "kittens",
     content: `<main class="container listing" id="main">
       <div class="collection-heading">
         <a class="back-link" href="${basePath}/">Back to our home</a>
@@ -29,17 +34,52 @@ export function renderCats(cats, basePath = "") {
         <h1>Small paws.<br><em>Big personalities.</em></h1>
         <p>Get to know the lovely little characters looking for their forever homes.</p>
       </div>
-      <div class="collection-bar"><h2>Available cats <span>${String(cats.length).padStart(2, "0")}</span></h2><span>A little love. A lifelong friend.</span></div>
-      ${cats.length
-        ? `<div class="cat-grid">${cards}\n      </div>`
-        : '<p class="empty-state">No cats are available right now. Please check back soon.</p>'}
+      <div class="collection-bar">
+        <h2>Available Kittens <span>${String(kittens.length).padStart(2, "0")}</span></h2>
+        <span>A little love. A lifelong friend.</span>
+      </div>
+      ${kittens.length
+        ? `<div class="cat-grid">${renderCatCards(kittens, basePath)}
+      </div>`
+        : '<p class="empty-state">No kittens are available right now. Please check back soon.</p>'}
       <p class="listing-note">Sample profiles use illustrative photographs, not confirmed availability listings.</p>
+    </main>`,
+  });
+}
+
+export function renderParents(cats, basePath = "") {
+  const parents = cats.filter((cat) => cat.role === "parent");
+  return renderPage({
+    basePath,
+    title: "Meet our Cats (parents)",
+    description: "Meet the parent cats who are beloved members of our cattery family.",
+    currentPage: "parents",
+    content: `<main class="container listing" id="main">
+      <div class="collection-heading">
+        <a class="back-link" href="${basePath}/">Back to our home</a>
+        <p class="eyebrow">Our cattery family</p>
+        <h1>Meet our Cats<br><em>(parents)</em></h1>
+        <p>Get to know the parent cats who are beloved members of our cattery family.</p>
+      </div>
+      <div class="collection-bar">
+        <h2>Parent Cats <span>${String(parents.length).padStart(2, "0")}</span></h2>
+        <span>Beloved members of our cattery family.</span>
+      </div>
+      ${parents.length
+        ? `<div class="cat-grid">${renderCatCards(parents, basePath)}
+      </div>`
+        : '<p class="empty-state">Parent cat profiles will be added soon.</p>'}
     </main>`,
   });
 }
 
 export function renderCat(cat, basePath = "") {
   const images = cat.images.filter((image) => image !== cat.activeImage);
+  const isParent = cat.role === "parent";
+  const roleFacts = cat.role === "parent"
+    ? `<div><dt>Role</dt><dd>Parent cat</dd></div>
+            <div><dt>Status</dt><dd>Beloved member of our cattery family</dd></div>`
+    : `<div><dt>Availability</dt><dd>Looking for a home</dd></div>`;
   const gallery = images.map((image, index) => `
         <figure>
           <a href="${basePath}/cats/${cat.id}/images/${encodeURIComponent(image)}"
@@ -50,7 +90,7 @@ export function renderCat(cat, basePath = "") {
           <figcaption>Photo ${index + 2}</figcaption>
         </figure>`).join("");
   const metadata = Object.entries(cat)
-    .filter(([key]) => !["name", "description", "images", "activeImage"].includes(key))
+    .filter(([key]) => !["name", "description", "role", "images", "activeImage"].includes(key))
     .map(([key, value]) => `
         <div>
           <dt>${escapeHtml(key)}</dt>
@@ -60,8 +100,9 @@ export function renderCat(cat, basePath = "") {
     basePath,
     title: cat.name,
     description: cat.description,
+    currentPage: isParent ? "parents" : "kittens",
     content: `<main class="container cat-profile" id="main">
-      <a class="back-link" href="${basePath}/cats">Back to available cats</a>
+      <a class="back-link" href="${basePath}/${isParent ? "parents" : "cats"}">Back to ${isParent ? "parent cats" : "Available Kittens"}</a>
       <div class="cat-detail">
         <a class="profile-photo" href="${basePath}/cats/${cat.id}/images/${encodeURIComponent(cat.activeImage)}"
           aria-label="View full-size main photo of ${escapeHtml(cat.name)}">
@@ -72,7 +113,7 @@ export function renderCat(cat, basePath = "") {
           <p class="eyebrow">A little love. A lifelong friend.</p>
           <h1>${escapeHtml(cat.name)}</h1>
           <dl class="detail-facts">
-            <div><dt>Availability</dt><dd>Looking for a home</dd></div>
+            ${roleFacts}
             <div><dt>Photos</dt><dd>${cat.images.length}</dd></div>
           </dl>
           <h2>A little about me</h2>
@@ -94,7 +135,7 @@ export function renderCat(cat, basePath = "") {
   });
 }
 
-function renderPage({ basePath, title, description, content }) {
+function renderPage({ basePath, title, description, content, currentPage }) {
   return `<!DOCTYPE html>
 <html lang="en">
   <head>
@@ -113,7 +154,8 @@ function renderPage({ basePath, title, description, content }) {
       </a>
       <nav aria-label="Main navigation">
         <a href="${basePath}/">Our home</a>
-        <a href="${basePath}/cats" aria-current="page">Available cats <span aria-hidden="true">&#8599;</span></a>
+        <a href="${basePath}/cats"${currentPage === "kittens" ? ' aria-current="page"' : ""}>Available Kittens <span aria-hidden="true">&#8599;</span></a>
+        <a href="${basePath}/parents"${currentPage === "parents" ? ' aria-current="page"' : ""}>Meet our Cats (parents)</a>
       </nav>
     </header>
     ${content}

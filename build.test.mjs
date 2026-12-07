@@ -12,7 +12,7 @@ async function fixture(t) {
   const repositoryPath = join(root, "repository");
   await mkdir(repositoryPath);
   const outputDirectory = join(root, "dist");
-  async function addCat(isActive = true) {
+  async function addCat(isActive = true, role = "kitten") {
     const id = `261120-cat-${randomUUID()}`;
     const folder = join(repositoryPath, id);
     await mkdir(folder);
@@ -20,6 +20,7 @@ async function fixture(t) {
       id,
       name: "New cat",
       description: "A dynamically discovered cat.",
+      role,
       isActive,
       images: ["portrait.svg", "playing.svg"],
       activeImage: "portrait.svg",
@@ -42,6 +43,33 @@ async function outputFiles(directory) {
     .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join("/")).sort();
 }
 
+test("static site publishes separate kitten and parent cat lists", async (t) => {
+  const { build, addCat, outputDirectory } = await fixture(t);
+  const kitten = await addCat();
+  const parent = await addCat(true, "parent");
+  for (const basePath of ["", "/scattery/"]) {
+    await build(basePath);
+    const prefix = basePath.replace(/\/$/, "");
+    const home = await readFile(join(outputDirectory, "index.html"), "utf8");
+    assert.ok(home.includes('href="cats/">Available Kittens'));
+    assert.ok(home.includes('href="parents/">Meet our Cats (parents)'));
+    assert.ok(home.includes('class="button button-secondary" href="parents/">Meet our Cats (parents)'));
+    const listing = await readFile(join(outputDirectory, "cats", "index.html"), "utf8");
+    assert.ok(listing.includes(kitten.id));
+    assert.ok(!listing.includes(parent.id));
+    const parents = await readFile(join(outputDirectory, "parents", "index.html"), "utf8");
+    assert.ok(parents.includes("<h1>Meet our Cats<br><em>(parents)</em></h1>"));
+    assert.ok(parents.includes(`${prefix}/cats/${parent.id}`));
+    assert.ok(parents.includes('<span class="availability">Parent cat</span>'));
+    assert.ok(!parents.includes(kitten.id));
+    const parentProfile = await readFile(
+      join(outputDirectory, "cats", parent.id, "index.html"), "utf8",
+    );
+    assert.ok(parentProfile.includes("<dt>Status</dt><dd>Beloved member of our cattery family</dd>"));
+    assert.ok(!parentProfile.includes("<dt>Availability</dt>"));
+  }
+});
+
 for (const basePath of ["", "/scattery/"]) {
   test(`static build publishes only active cat pages and listed images at ${basePath || "/"}`, async (t) => {
     const { build, addCat, outputDirectory } = await fixture(t);
@@ -56,6 +84,7 @@ for (const basePath of ["", "/scattery/"]) {
       `cats/${cat.id}/images/portrait.svg`,
       `cats/${cat.id}/index.html`,
       "cats/index.html",
+      "parents/index.html",
       "fonts/dm-sans.ttf",
       "fonts/dm-sans-OFL.txt",
       "fonts/playfair-display.ttf",
@@ -116,7 +145,7 @@ test("rebuilding discovers new records and removes stale pages and images", asyn
   await build();
   files = await outputFiles(outputDirectory);
   assert.ok(!files.some((file) => file.includes(added.id)));
-  assert.match(await readFile(join(outputDirectory, "cats", "index.html"), "utf8"), /No cats are available right now/);
+  assert.match(await readFile(join(outputDirectory, "cats", "index.html"), "utf8"), /No kittens are available right now/);
 });
 
 test("missing published images fail the build instead of silently publishing broken galleries", async (t) => {

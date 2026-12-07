@@ -2,6 +2,7 @@
   "id": "261119-milo",
   "name": "Milo",
   "description": "A curious ginger boy who loves chasing ribbons and finding the sunniest spot for a nap.",
+  "role": "kitten",
   "isActive": true,
   "images": ["portrait.jpg", "playtime.jpg"],
   "activeImage": "portrait.jpg",
