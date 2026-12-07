@@ -1,0 +1,10 @@
+{
+  "id": "261206-atos",
+  "name": "Atos",
+  "description": "A cream-colored male parent cat, a beloved member of our cattery family.",
+  "role": "parent",
+  "isActive": true,
+  "images": ["photo-1.jpg", "photo-2.jpg"],
+  "activeImage": "photo-1.jpg",
+  "sex": "Male"
+}
