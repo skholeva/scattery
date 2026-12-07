@@ -1,0 +1,8 @@
+{
+  "id": "261206-hula",
+  "name": "Hula",
+  "description": "A golden British Shorthair girl who is affectionate, tame, and fully litter-trained. She gets along wonderfully with children and other pets, and she is ready to move to her new loving home.",
+  "isActive": true,
+  "images": ["portrait.jpg"],
+  "activeImage": "portrait.jpg"
+}
