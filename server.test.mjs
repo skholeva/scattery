@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -135,7 +135,15 @@ test("cats added and removed at runtime update listings, details, and images wit
 });
 
 test("the home page links to separate kitten and parent lists", async (t) => {
-  const { get, update } = await fixture(t);
+  const { get, update, repository } = await fixture(t);
+  for (const entry of await readdir(repository, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      await update(entry.name, {
+        role: "kitten",
+        isActive: entry.name === "261119-milo",
+      });
+    }
+  }
   let response = await get("/");
   let html = await response.text();
   assert.ok(html.includes('href="cats/">Available Kittens'));
