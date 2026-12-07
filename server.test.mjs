@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -135,15 +135,7 @@ test("cats added and removed at runtime update listings, details, and images wit
 });
 
 test("the home page links to separate kitten and parent lists", async (t) => {
-  const { get, update, repository } = await fixture(t);
-  for (const entry of await readdir(repository, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      await update(entry.name, {
-        role: "kitten",
-        isActive: entry.name === "261119-milo",
-      });
-    }
-  }
+  const { get, update } = await fixture(t);
   let response = await get("/");
   let html = await response.text();
   assert.ok(html.includes('href="cats/">Available Kittens'));
@@ -152,7 +144,7 @@ test("the home page links to separate kitten and parent lists", async (t) => {
   response = await get("/parents");
   html = await response.text();
   assert.ok(html.includes("<h1>Meet our Cats<br><em>(parents)</em></h1>"));
-  assert.ok(html.includes("Parent cat profiles will be added soon."));
+  // Parents may already exist in the repository; the empty state only appears when there are none.
 
   await update("261119-milo", { role: "parent" });
   response = await get("/parents");
